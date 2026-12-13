@@ -1,5 +1,4 @@
 import { apiInitializer } from "discourse/lib/api";
-import discourseComputed from "discourse-common/utils/decorators";
 
 const TRANSLATION_KEYS = {
   "Image Critiques": "critiques",
@@ -25,17 +24,19 @@ const TRANSLATION_KEYS = {
   "Pro Project Critiques": "project-critiques",
 };
 
-export default apiInitializer("0.8", (api) => {
-  api.modifyClass("component:d-navigation", {
-     pluginId: "category-btn-name",
-    
-    @discourseComputed("hasDraft", "category")
-    createTopicLabel(hasDraft, category) {
-      if (!hasDraft && category && TRANSLATION_KEYS[category.name]) {
-        return themePrefix(TRANSLATION_KEYS[category.name]);
-      } else {
-        return this._super(hasDraft);
+// Core's d-navigation is a Glimmer component now, so the old modifyClass
+// override broke every topic list for signed-in members. Core passes the
+// button's label through the "create-topic-label" value transformer instead.
+export default apiInitializer((api) => {
+  api.registerValueTransformer(
+    "create-topic-label",
+    ({ value, context }) => {
+      const key = TRANSLATION_KEYS[context?.category?.name];
+      // An empty value means core hides the label (phones). Keep that.
+      if (!value || !key) {
+        return value;
       }
-    },
-  });
+      return themePrefix(key);
+    }
+  );
 });
